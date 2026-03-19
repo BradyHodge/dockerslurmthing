@@ -1,0 +1,27 @@
+#!/bin/bash
+# Slurm epilog script
+# Runs on compute nodes when a job ends
+# Disables linger mode only if this is the last job for the user
+
+PROLOG_LOG="/var/log/slurm/prolog_debug.log"
+
+echo "$(date): Epilog for Job $SLURM_JOB_ID - User $SLURM_JOB_USER on $(hostname)" >> $PROLOG_LOG
+
+# Only disable linger if this is the last job running for this user
+O_P=0
+for pid in $(scontrol listpids 2>/dev/null | awk -v jid=$SLURM_JOB_ID 'NR!=1 { if ($2 != jid && $1 != "-1"){print $1} }'); do
+    if ps --no-headers -o euser p $pid 2>/dev/null | grep -q "^$SLURM_JOB_USER$"; then
+        O_P=1
+        break
+    fi
+done
+
+if [ $O_P -eq 0 ]; then
+    echo "No other jobs for user $SLURM_JOB_USER - disabling linger" >> $PROLOG_LOG
+    loginctl disable-linger $SLURM_JOB_USER >> $PROLOG_LOG 2>&1
+    echo "Linger disabled, exit code: $?" >> $PROLOG_LOG
+else
+    echo "Other jobs still running for user $SLURM_JOB_USER - keeping linger enabled" >> $PROLOG_LOG
+fi
+
+exit 0

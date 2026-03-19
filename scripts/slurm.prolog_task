@@ -1,0 +1,9 @@
+#!/bin/bash
+# Slurm task prolog script
+# Runs before each task and exports environment variables
+# stdout is evaluated in the user's environment
+
+echo "export XDG_RUNTIME_DIR=/run/user/$SLURM_JOB_UID"
+echo "export XDG_SESSION_ID=$(</proc/self/sessionid)"
+echo "export XDG_SESSION_TYPE=tty"
+echo "export XDG_SESSION_CLASS=user"
